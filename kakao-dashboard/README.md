@@ -20,3 +20,10 @@ DASH_USER=admin DASH_PASS=비밀번호 WEBHOOK_KEY=긴임의문자열 node serve
 - 본문: `{"rooms":[{"name":"거래처","lastText":"마지막 메시지","lastTs":"14:30","lastFrom":"고객|직원","unread":1,"staff":"","tag":"","type":""}]}`
 - `lastFrom`이 없으면 `unread`가 1 이상일 때 고객 메시지로 봅니다.
 - 대시보드(서버 연결 상태)의 "CSV 가져오기" 버튼: 첫 줄 열 이름은 `거래처, 마지막메시지, 시각, 발신자, 안읽음, 담당자, 업무, 구분` (앞 둘만 필수).
+
+## PC 카카오톡 대화 가져오기
+
+1. 카톡 PC의 채팅방 메뉴에서 "대화 내보내기"로 .txt를 저장합니다(채팅방마다 한 파일, 한 폴더에 모음).
+2. `python3 tools/kakao_export_import.py 폴더 --me "직원이름1,직원이름2" --server http://서버:3000 --key WEBHOOK_KEY`
+   (`--dry-run`이면 서버로 보내지 않고 읽은 결과만 보여 줍니다.) 같은 파일을 다시 보내도 중복되지 않습니다.
+3. `tools/kakao_pc_macro_DRAFT.py`는 화면 자동 조작 초안이며 **실행해 본 적 없는 미검증 코드**입니다.

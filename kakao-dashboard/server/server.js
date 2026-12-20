@@ -69,6 +69,16 @@ function ingestSnapshot(list) {
     if (x.staff) r.staff = String(x.staff).slice(0, 40);
     if (x.tag) r.tag = String(x.tag).slice(0, 40);
     if (x.type) r.type = String(x.type).slice(0, 10);
+    if (Array.isArray(x.msgs) && x.msgs.length) {
+      // 대화 이력이 함께 오면 아직 없는 메시지만 시각 순서로 합친다.
+      const seen = new Set(r.msgs.map(m => m.ts + '|' + m.from + '|' + m.text));
+      for (const m of x.msgs.slice(-200)) {
+        const k = m.ts + '|' + m.from + '|' + m.text;
+        if (!seen.has(k) && m.text) { r.msgs.push({ from: m.from === 's' ? 's' : 'c', text: String(m.text).slice(0, 2000), ts: +m.ts || Date.now() }); seen.add(k); added++; }
+      }
+      r.msgs.sort((a, b) => a.ts - b.ts);
+      continue;
+    }
     const l = r.msgs[r.msgs.length - 1];
     if (!l || l.text !== text || l.from !== from) { r.msgs.push({ from, text, ts: parseTs(x.lastTs) }); added++; }
   }
