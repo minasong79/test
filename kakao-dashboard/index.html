@@ -107,6 +107,8 @@ table.t th{font-size:12px;color:var(--sub);font-weight:500;background:#fafbfc}
       <div class="meta" id="asof"></div>
     </div>
     <div class="row-actions">
+      <button class="btn small hidden" id="btn-csv">CSV 가져오기</button>
+      <input type="file" id="csv" accept=".csv,text/csv" class="hidden">
       <button class="btn small" id="btn-sim">데모: 고객 메시지 도착</button>
       <button class="btn small" id="btn-reset">데모 초기화</button>
     </div>
@@ -445,6 +447,42 @@ table.t th{font-size:12px;color:var(--sub);font-weight:500;background:#fafbfc}
     saved={done:{},staff:{},memo:{}}; persist(); rooms=makeRooms(); base=Date.now(); selId=null; statusFilter=''; render();
   });
 
+  function parseCsv(text){
+    var rows=[],row=[],cur='',q=false,i,c;
+    text=text.replace(/^\uFEFF/,'');
+    function end(){ row.push(cur); cur=''; if(row.some(function(x){return x.trim();})) rows.push(row); row=[]; }
+    for(i=0;i<text.length;i++){
+      c=text[i];
+      if(q){ if(c==='"'){ if(text[i+1]==='"'){cur+='"';i++;} else q=false; } else cur+=c; }
+      else if(c==='"') q=true;
+      else if(c===','){ row.push(cur); cur=''; }
+      else if(c==='\n'||c==='\r'){ if(c==='\r'&&text[i+1]==='\n') i++; end(); }
+      else cur+=c;
+    }
+    end();
+    return rows;
+  }
+  var COLS={name:['거래처','거래처명','이름','채팅방'],lastText:['마지막메시지','마지막 메시지','메시지','내용'],lastTs:['시각','시간','마지막시각','일시'],lastFrom:['발신자','보낸이','보낸사람'],unread:['안읽음','안 읽음'],staff:['담당자','담당'],tag:['업무','태그'],type:['구분']};
+  function csvToRooms(text){
+    var rows=parseCsv(text); if(rows.length<2) return [];
+    var head=rows[0].map(function(x){return x.trim();}), idx={};
+    Object.keys(COLS).forEach(function(k){ idx[k]=head.findIndex(function(h){return COLS[k].indexOf(h)>=0;}); });
+    return rows.slice(1).map(function(r){
+      var o={}; Object.keys(idx).forEach(function(k){ if(idx[k]>=0) o[k]=(r[idx[k]]||'').trim(); });
+      return o;
+    });
+  }
+  $('btn-csv').addEventListener('click',function(){ $('csv').click(); });
+  $('csv').addEventListener('change',function(e){
+    var f=e.target.files[0]; if(!f) return;
+    f.text().then(function(t){
+      var list=csvToRooms(t);
+      if(!list.length){ $('asof').textContent='CSV에서 읽은 행이 없습니다. 첫 줄에 거래처, 마지막메시지 열이 있는지 확인하세요.'; return; }
+      return fetch('api/snapshot',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({rooms:list})})
+        .then(function(r){return r.json();}).then(function(res){ return loadLive().then(function(){ render(); $('asof').textContent='CSV 반영: '+res.rooms+'행, 새 채팅방 '+res.created+', 새 메시지 '+res.added; }); });
+    }).catch(function(){ $('asof').textContent='CSV 반영에 실패했습니다.'; });
+    e.target.value='';
+  });
   function api(path, payload){
     return fetch('api/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}).catch(function(){});
   }
@@ -458,6 +496,7 @@ table.t th{font-size:12px;color:var(--sub);font-weight:500;background:#fafbfc}
     document.querySelector('.demo-badge').textContent='실시간 연동';
     $('btn-sim').classList.add('hidden'); $('btn-reset').classList.add('hidden');
     document.querySelector('[data-tab="connect"]').classList.add('hidden');
+    $('btn-csv').classList.remove('hidden');
   }).catch(function(){}).then(function(){
     initFilters(); setTab('inbox'); render();
     if(LIVE) setInterval(function(){

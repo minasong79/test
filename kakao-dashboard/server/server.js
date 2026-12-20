@@ -44,6 +44,38 @@ function body(req) {
   });
 }
 
+// 채팅방 목록 스냅샷을 반영한다. 마지막 메시지가 저장된 것과 다를 때만 새 메시지로 추가한다.
+// lastFrom 이 없으면 안 읽은 수(unread)가 있을 때 고객 메시지로 본다.
+function parseTs(v) {
+  if (typeof v === 'number') return v < 1e12 ? v * 1000 : v;
+  if (!v) return Date.now();
+  const hm = String(v).trim().match(/^(\d{1,2}):(\d{2})$/);
+  if (hm) { const d = new Date(); d.setHours(+hm[1], +hm[2], 0, 0); return d.getTime(); }
+  const t = Date.parse(String(v).replace(' ', 'T'));
+  return Number.isFinite(t) ? t : Date.now();
+}
+function ingestSnapshot(list) {
+  let added = 0, created = 0;
+  for (const x of list) {
+    const name = String(x.name || '').trim();
+    const text = String(x.lastText || '').trim();
+    if (!name || !text) continue;
+    const unread = parseInt(x.unread, 10) || 0;
+    const f = String(x.lastFrom || '').toLowerCase();
+    const from = /^(s|staff|직원|나|agent)/.test(f) ? 's' : /^(c|customer|고객)/.test(f) ? 'c' : (unread > 0 ? 'c' : 's');
+    const id = String(x.id || 'n:' + name.replace(/\s+/g, ''));
+    let r = db.rooms[id];
+    if (!r) { r = db.rooms[id] = { id, name, type: '법인', staff: '', tag: '기타', memo: '', doneCount: 0, msgs: [] }; created++; }
+    if (x.staff) r.staff = String(x.staff).slice(0, 40);
+    if (x.tag) r.tag = String(x.tag).slice(0, 40);
+    if (x.type) r.type = String(x.type).slice(0, 10);
+    const l = r.msgs[r.msgs.length - 1];
+    if (!l || l.text !== text || l.from !== from) { r.msgs.push({ from, text, ts: parseTs(x.lastTs) }); added++; }
+  }
+  save();
+  return { rooms: list.length, created, added };
+}
+
 http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   try {
@@ -58,8 +90,17 @@ http.createServer(async (req, res) => {
       save();
       return json(res, 200, { ok: true });
     }
+    if (req.method === 'POST' && url.pathname === '/ingest/snapshot') {
+      if (!eq(url.searchParams.get('key') || '', WEBHOOK_KEY)) return json(res, 401, { error: 'bad key' });
+      const b = await body(req);
+      return json(res, 200, ingestSnapshot(Array.isArray(b.rooms) ? b.rooms : []));
+    }
     if (!authed(req)) { res.writeHead(401, { 'WWW-Authenticate': 'Basic realm="dashboard"' }); return res.end('login required'); }
 
+    if (req.method === 'POST' && url.pathname === '/api/snapshot') {
+      const b = await body(req);
+      return json(res, 200, ingestSnapshot(Array.isArray(b.rooms) ? b.rooms : []));
+    }
     if (req.method === 'GET' && url.pathname === '/api/config') return json(res, 200, { staff: STAFF, tags: TAGS });
     if (req.method === 'GET' && url.pathname === '/api/rooms') return json(res, 200, Object.values(db.rooms));
     let m = url.pathname.match(/^\/api\/rooms\/([^/]+)(\/done)?$/);
