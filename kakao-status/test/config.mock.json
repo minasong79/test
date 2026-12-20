@@ -1,0 +1,12 @@
+{
+  "source": "mock",
+  "listUrl": "http://127.0.0.1:3931/chats",
+  "profileDir": "test/out/profile",
+  "timeoutMs": 6000,
+  "login": { "urlPattern": "/login", "formSelector": "input[type=password]" },
+  "twoFactor": { "urlPattern": "/verify", "textPatterns": ["추가 인증이 필요합니다"] },
+  "list": { "container": "#list", "item": ".chat", "empty": ".empty", "keyAttr": "data-id" },
+  "fields": { "time": ".time", "preview": ".preview", "unread": ".badge-unread", "replied": ".replied-mark", "done": ".done-tag" },
+  "repliedPrefixes": ["나:"],
+  "pagination": { "type": "scroll", "scrollTarget": "#list", "waitMs": 250, "maxRounds": 100 }
+}

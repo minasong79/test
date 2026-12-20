@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>카카오톡 채널 고객응대 현황판</title>
+<style>
+:root{--bg:#f4f6f9;--panel:#fff;--line:#e4e8ee;--text:#1d2530;--sub:#6b7686;--red:#d93a3a;--red-bg:#fdecec;--amber:#b7791f;--amber-bg:#fff2d6;--green:#1f9d63;--blue:#2f6fe4}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;font-size:14px}
+.app{max-width:1000px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:0 0 4px}
+.meta{color:var(--sub);font-size:12px;margin-bottom:12px}
+.banner{border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:13px}
+.banner.mock{background:var(--amber-bg);color:var(--amber)}
+.banner.warn{background:var(--red-bg);color:var(--red)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.card .l{color:var(--sub);font-size:12px}
+.card .v{font-size:30px;font-weight:700;margin-top:2px}
+.card .d{font-size:12px;margin-top:2px;color:var(--sub)}
+.card.hot{border-color:var(--red)} .card.hot .v{color:var(--red)}
+.up{color:var(--red)} .down{color:var(--green)}
+section{background:var(--panel);border:1px solid var(--line);border-radius:12px;margin-bottom:16px;overflow:hidden}
+section h2{font-size:15px;margin:0;padding:12px 14px;border-bottom:1px solid var(--line)}
+table{width:100%;border-collapse:collapse}
+th,td{padding:8px 14px;text-align:left;border-bottom:1px solid var(--line)}
+th{font-size:12px;color:var(--sub);font-weight:500;background:#fafbfc}
+tr.over{background:var(--red-bg)} tr.over .wait{color:var(--red);font-weight:700}
+.chip{border-radius:999px;padding:1px 8px;font-size:11px;font-weight:500;background:#eef0f3;color:var(--sub)}
+.chip.red{background:var(--red);color:#fff}
+.bar{height:8px;background:#eef0f3;border-radius:4px;min-width:80px;overflow:hidden}.bar i{display:block;height:100%;background:var(--red)}
+.empty{padding:28px;text-align:center;color:var(--sub)}
+.scroll{max-height:520px;overflow:auto}
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>카카오톡 채널 고객응대 현황판</h1>
+  <div class="meta" id="meta"></div>
+  <div id="banners"></div>
+  <div class="cards" id="cards"></div>
+  <section>
+    <h2>미응답 상담 <span class="chip" id="un-count"></span> <span style="font-weight:400;color:var(--sub);font-size:12px">오래 기다린 순 · 24시간 넘은 건은 빨간색</span></h2>
+    <div class="scroll"><table id="un-table"></table></div>
+  </section>
+  <section>
+    <h2>최근 기록</h2>
+    <table id="hist"></table>
+  </section>
+</div>
+<script src="data/history.js" onerror="window.__HISTORY__=null"></script>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i);};
+  var qs=new URLSearchParams(location.search);
+  var NOW=qs.get('now')?new Date(qs.get('now')):new Date(); // ?now=ISO 는 화면 시험용
+  var H=window.__HISTORY__;
+  function pad(n){return n<10?'0'+n:''+n;}
+  function ymd(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
+  function hm(d){return (d.getMonth()+1)+'/'+d.getDate()+' '+pad(d.getHours())+':'+pad(d.getMinutes());}
+  function dur(ms){var m=Math.max(0,Math.floor(ms/60000));if(m<60)return m+'분';var h=Math.floor(m/60);if(h<24)return h+'시간 '+(m%60)+'분';return Math.floor(h/24)+'일 '+(h%24)+'시간';}
+  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+
+  if(!H||!H.days||!Object.keys(H.days).length){
+    $('banners').innerHTML='<div class="banner warn">저장된 기록이 없습니다. <code>node collect.js run</code> 을 먼저 실행하세요. (README 참고)</div>';
+    return;
+  }
+  var keys=Object.keys(H.days).sort();
+  var key=keys[keys.length-1], cur=H.days[key], prevKey=keys.length>1?keys[keys.length-2]:null, prev=prevKey?H.days[prevKey]:null;
+  var collected=new Date(cur.collectedAt);
+  $('meta').textContent='마지막 수집 '+hm(collected)+' ('+dur(NOW-collected)+' 전) · 기준일 '+key;
+  var b='';
+  if(cur.source==='mock') b+='<div class="banner mock">테스트 데이터입니다. 모의 관리자센터에서 수집한 값이며 실제 채널 숫자가 아닙니다.</div>';
+  if(key!==ymd(NOW)) b+='<div class="banner warn">오늘('+ymd(NOW)+') 수집 기록이 없습니다. 아래 숫자는 '+key+' 기준입니다.</div>';
+  else if(NOW-collected>6*3600000) b+='<div class="banner warn">마지막 수집이 6시간 넘게 지났습니다. 다시 수집하세요.</div>';
+  $('banners').innerHTML=b;
+
+  function delta(k,goodDown){
+    if(!prev) return '비교할 이전 기록 없음';
+    var d=cur.counts[k]-prev.counts[k];
+    var label=(prevKey===ymd(new Date(NOW-86400000))?'어제':prevKey)+' 대비 ';
+    if(d===0) return label+'변화 없음';
+    var cls=(d>0)===!!goodDown?'up':'down';
+    return label+'<span class="'+cls+'">'+(d>0?'▲ ':'▼ ')+Math.abs(d)+'</span>';
+  }
+  var cards=[['총 문의','total',''],['읽지 않음','unread',''],['미응답','unanswered','hot'],['답변 완료','answered',''],['완료','done','']];
+  $('cards').innerHTML=cards.map(function(c){
+    return '<div class="card '+c[2]+'"><div class="l">'+c[0]+'</div><div class="v">'+cur.counts[c[1]]+'</div><div class="d">'+delta(c[1],c[1]==='unanswered'||c[1]==='unread')+'</div></div>';
+  }).join('');
+
+  var un=cur.unanswered||[];
+  $('un-count').textContent=un.length+'건';
+  if(!un.length){ $('un-table').innerHTML='<tr><td class="empty">미응답 상담이 없습니다.</td></tr>'; }
+  else{
+    $('un-table').innerHTML='<thead><tr><th>#</th><th>마지막 메시지 시각</th><th>기다린 시간</th><th>상태</th></tr></thead><tbody>'+un.map(function(u,i){
+      if(!u.lastMessageAt) return '<tr><td>'+(i+1)+'</td><td>시각 확인 불가</td><td>-</td><td><span class="chip">미응답</span></td></tr>';
+      var t=new Date(u.lastMessageAt), w=NOW-t, over=w>24*3600000;
+      return '<tr class="'+(over?'over':'')+'"><td>'+(i+1)+'</td><td>'+hm(t)+(u.approx?' <span class="chip">날짜만 확인</span>':'')+'</td><td class="wait">'+dur(w)+(over?' · 24시간 초과':'')+'</td><td><span class="chip '+(u.unread?'red':'')+'">'+(u.unread?'읽지 않음':'미응답')+'</span></td></tr>';
+    }).join('')+'</tbody>';
+  }
+  var last=keys.slice(-7).reverse(), max=Math.max.apply(null,last.map(function(k){return H.days[k].counts.unanswered;}).concat([1]));
+  $('hist').innerHTML='<thead><tr><th>날짜</th><th>총 문의</th><th>읽지 않음</th><th>미응답</th><th></th><th>답변 완료</th><th>완료</th></tr></thead><tbody>'+last.map(function(k){
+    var c=H.days[k].counts;
+    return '<tr><td>'+k+'</td><td>'+c.total+'</td><td>'+c.unread+'</td><td><b>'+c.unanswered+'</b></td><td><div class="bar"><i style="width:'+Math.round(c.unanswered/max*100)+'%"></i></div></td><td>'+c.answered+'</td><td>'+c.done+'</td></tr>';
+  }).join('')+'</tbody>';
+})();
+</script>
+</body>
+</html>

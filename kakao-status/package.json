@@ -1,0 +1,13 @@
+{
+  "name": "kakao-status",
+  "version": "0.1.0",
+  "private": true,
+  "description": "카카오톡 채널 관리자센터 1:1 채팅 목록을 읽기 전용으로 집계하는 고객응대 현황판",
+  "scripts": {
+    "login": "node collect.js login",
+    "inspect": "node collect.js inspect",
+    "collect": "node collect.js run",
+    "test": "node test/run-tests.js"
+  },
+  "dependencies": { "playwright": "^1.48.0" }
+}

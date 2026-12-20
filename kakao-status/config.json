@@ -1,0 +1,30 @@
+{
+  "source": "real",
+  "listUrl": "https://center-pf.kakao.com/",
+  "profileDir": ".browser-profile",
+  "browserChannel": null,
+  "timeoutMs": 30000,
+  "login": {
+    "urlPattern": "accounts\\.kakao\\.com|/login",
+    "formSelector": "input[type=password]"
+  },
+  "twoFactor": {
+    "urlPattern": "",
+    "textPatterns": ["추가 인증", "인증번호", "카카오톡으로 인증", "본인 확인"]
+  },
+  "list": {
+    "container": "TODO: 채팅 목록 전체를 감싸는 요소",
+    "item": "TODO: 상담 한 줄(항목) 요소",
+    "empty": "TODO: 상담이 0건일 때 보이는 안내 요소(선택)",
+    "keyAttr": null
+  },
+  "fields": {
+    "time": "TODO: 항목 안의 마지막 메시지 시각",
+    "preview": "TODO: 항목 안의 마지막 메시지 미리보기",
+    "unread": "TODO: 읽지 않음 표시(배지)",
+    "replied": "",
+    "done": "TODO: 완료 표시"
+  },
+  "repliedPrefixes": ["나:"],
+  "pagination": { "type": "scroll", "scrollTarget": "", "waitMs": 600, "maxRounds": 300 }
+}

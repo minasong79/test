@@ -1,0 +1,4 @@
+.browser-profile/
+data/
+node_modules/
+test/out/
