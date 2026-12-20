@@ -1,0 +1,8 @@
+{
+  "name": "kakao-dashboard",
+  "version": "0.1.0",
+  "private": true,
+  "description": "카카오 채널 응대 현황 대시보드 서버 (의존성 없음)",
+  "scripts": { "start": "node server/server.js" },
+  "engines": { "node": ">=20" }
+}
