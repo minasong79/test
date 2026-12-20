@@ -129,10 +129,11 @@ http.createServer(async (req, res) => {
       return json(res, 200, { ok: true });
     }
     if (req.method === 'GET') {
-      const file = url.pathname === '/' ? '/index.html' : url.pathname;
-      if (file === '/index.html') {
+      // / 는 랜딩 화면, /dashboard 는 대시보드
+      const pages = { '/': 'landing.html', '/dashboard': 'index.html', '/index.html': 'index.html' };
+      if (pages[url.pathname]) {
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-        return fs.createReadStream(path.join(__dirname, '..', 'index.html')).pipe(res);
+        return fs.createReadStream(path.join(__dirname, '..', pages[url.pathname])).pipe(res);
       }
     }
     json(res, 404, { error: 'not found' });
