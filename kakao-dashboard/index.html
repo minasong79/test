@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>카카오 채널 응대 현황 대시보드</title>
+<meta name="claude:search" content="세무사 사무실용 카카오톡 채널 응대 현황 대시보드 프로토타입. 거래처별 채팅방의 답변 대기, 응대 중, 마무리 상태와 응답 기한 초과를 한눈에 보고, 담당자별 현황과 마무리 처리를 할 수 있다. 왼쪽 채팅방 목록과 오른쪽 대화 상세로 구성된 밝은 업무용 화면이며 샘플 데이터로 동작한다. 상담 인박스, 고객 응대 관리, CS 대시보드와 비슷하다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f4f6f9; --panel:#fff; --line:#e4e8ee; --text:#1d2530; --sub:#6b7686;
+  --blue:#2f6fe4; --blue-bg:#eaf1fd; --yellow:#fff6d9; --kakao:#fee500;
+  --red:#d93a3a; --red-bg:#fdecec; --green:#1f9d63; --green-bg:#e6f6ee; --amber:#b7791f; --amber-bg:#fff2d6; --gray-bg:#eef0f3;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:"Noto Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:14px}
+button,input,select,textarea{font:inherit;color:inherit}
+.app{max-width:1280px;margin:0 auto;padding:16px}
+header.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px;justify-content:space-between;margin-bottom:12px}
+header.top h1{font-size:20px;margin:0}
+header.top .meta{color:var(--sub);font-size:12px}
+.demo-badge{background:var(--amber-bg);color:var(--amber);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:500;margin-left:8px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.tab{background:none;border:0;padding:8px 14px;cursor:pointer;color:var(--sub);border-bottom:2px solid transparent;font-weight:500}
+.tab[aria-selected="true"]{color:var(--blue);border-color:var(--blue)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;cursor:pointer;text-align:left}
+.kpi:hover{border-color:#c5cedb}
+.kpi.active{outline:2px solid var(--blue);border-color:var(--blue)}
+.kpi .l{color:var(--sub);font-size:12px}
+.kpi .v{font-size:26px;font-weight:700;margin-top:2px}
+.kpi .s{font-size:11px;color:var(--sub);margin-top:2px}
+.kpi.red .v{color:var(--red)} .kpi.amber .v{color:var(--amber)} .kpi.green .v{color:var(--green)} .kpi.blue .v{color:var(--blue)}
+.main{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:14px;align-items:start}
+@media (max-width:860px){.main{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.filters{padding:10px;display:flex;flex-wrap:wrap;gap:8px;border-bottom:1px solid var(--line)}
+.filters input[type=search]{flex:1 1 100%;min-width:0;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fafbfc}
+.filters select,.filters .num{padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:#fff;min-width:0}
+.filters label{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--sub)}
+.filters .num{width:64px}
+.list{max-height:640px;overflow:auto}
+.room{display:flex;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line);cursor:pointer;border-left:4px solid transparent}
+.room:hover{background:#f7f9fc}
+.room.wait{background:var(--yellow)}
+.room.wait:hover{background:#ffefbf}
+.room.over{border-left-color:var(--red)}
+.room.sel{outline:2px solid var(--blue);outline-offset:-2px}
+.av{flex:none;width:40px;height:40px;border-radius:10px;background:var(--blue);color:#fff;display:grid;place-items:center;font-weight:700}
+.room.done .av{background:#9aa4b2}
+.rb{min-width:0;flex:1}
+.r1,.r2,.r3{display:flex;align-items:center;gap:6px;min-width:0}
+.r1 .nm{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+.r1 .tm{color:var(--sub);font-size:12px;flex:none}
+.r2{margin-top:2px}
+.r2 .pv{color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;font-size:13px}
+.r3{margin-top:4px;flex-wrap:wrap;font-size:12px;color:var(--sub)}
+.unread{background:var(--red);color:#fff;border-radius:999px;font-size:11px;min-width:18px;height:18px;padding:0 5px;display:grid;place-items:center;flex:none}
+.chip{border-radius:999px;padding:1px 8px;font-size:11px;font-weight:500;white-space:nowrap}
+.chip.wait{background:var(--amber-bg);color:var(--amber)}
+.chip.over{background:var(--red-bg);color:var(--red)}
+.chip.progress{background:var(--blue-bg);color:var(--blue)}
+.chip.done{background:var(--green-bg);color:var(--green)}
+.chip.hint{background:#fff;border:1px dashed var(--green);color:var(--green)}
+.chip.tag{background:var(--gray-bg);color:var(--sub)}
+.empty{padding:40px 16px;text-align:center;color:var(--sub)}
+.detail{display:flex;flex-direction:column;min-height:420px}
+.dh{padding:12px 14px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.dh h2{margin:0;font-size:16px;flex:1 1 200px}
+.dh select{padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:500}
+.btn:hover{border-color:#b8c3d3}
+.btn.primary{background:var(--green);border-color:var(--green);color:#fff}
+.btn.kakao{background:var(--kakao);border-color:var(--kakao);color:#222}
+.btn.small{padding:3px 8px;font-size:12px}
+.chat{background:#b9c8dd;padding:14px;display:flex;flex-direction:column;gap:8px;max-height:340px;overflow:auto}
+.msg{max-width:78%;padding:8px 11px;border-radius:12px;background:#fff;align-self:flex-start;word-break:break-word}
+.msg.s{background:var(--kakao);align-self:flex-end}
+.msg .t{display:block;font-size:10px;color:#667;margin-top:2px}
+.dsec{padding:12px 14px;border-top:1px solid var(--line)}
+.dsec h3{margin:0 0 6px;font-size:12px;color:var(--sub);font-weight:500}
+.dsec textarea{width:100%;min-height:56px;border:1px solid var(--line);border-radius:8px;padding:8px;resize:vertical}
+.row-actions{display:flex;flex-wrap:wrap;gap:6px}
+.facts{display:flex;flex-wrap:wrap;gap:16px;font-size:13px}
+.facts b{display:block;font-size:11px;color:var(--sub);font-weight:500}
+table.t{width:100%;border-collapse:collapse}
+table.t th,table.t td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle}
+table.t th{font-size:12px;color:var(--sub);font-weight:500;background:#fafbfc}
+.bar{height:8px;border-radius:4px;background:var(--gray-bg);overflow:hidden;min-width:80px}
+.bar i{display:block;height:100%;background:var(--green)}
+.panel-pad{padding:16px 18px;line-height:1.7}
+.panel-pad h2{font-size:16px;margin:18px 0 6px} .panel-pad h2:first-child{margin-top:0}
+.panel-pad code,.panel-pad pre{background:#f1f3f6;border-radius:6px;font-size:12px}
+.panel-pad code{padding:1px 5px}
+.panel-pad pre{padding:10px 12px;overflow:auto;line-height:1.5}
+.panel-pad .warn{background:var(--amber-bg);border-radius:8px;padding:10px 12px}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div>
+      <h1>카카오 채널 응대 현황<span class="demo-badge">샘플 데이터</span></h1>
+      <div class="meta" id="asof"></div>
+    </div>
+    <div class="row-actions">
+      <button class="btn small" id="btn-sim">데모: 고객 메시지 도착</button>
+      <button class="btn small" id="btn-reset">데모 초기화</button>
+    </div>
+  </header>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" aria-selected="true" data-tab="inbox">응대 현황</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="staff">담당자별</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="connect">실제 연동 방법</button>
+  </div>
+
+  <section id="tab-inbox">
+    <div class="kpis" id="kpis"></div>
+    <div class="main">
+      <div class="card">
+        <div class="filters">
+          <input type="search" id="q" placeholder="거래처명·대화 내용 검색">
+          <select id="f-staff"><option value="">전체 담당자</option></select>
+          <select id="f-tag"><option value="">전체 업무</option></select>
+          <label><input type="checkbox" id="f-over"> 기한 초과만</label>
+          <label>응답 기한 <input class="num" type="number" id="sla" value="60" min="5" step="5"> 분</label>
+        </div>
+        <div class="list" id="list"></div>
+      </div>
+      <div class="card detail" id="detail"></div>
+    </div>
+  </section>
+
+  <section id="tab-staff" class="hidden">
+    <div class="card" style="overflow:auto">
+      <table class="t" id="staff-table"></table>
+    </div>
+  </section>
+
+  <section id="tab-connect" class="hidden">
+    <div class="card panel-pad">
+      <h2>지금 화면은 샘플 데이터입니다</h2>
+      <p>거래처 14곳의 대화를 임의로 만들어 둔 프로토타입이라, 카카오와 실제로 연결되어 있지는 않습니다. 상태 판정 규칙과 화면 구성을 먼저 확인하는 용도입니다.</p>
+      <h2>상태 판정 규칙</h2>
+      <ul>
+        <li><b>답변 대기</b>: 대화의 마지막 메시지가 거래처가 보낸 것. 마지막 답변 이후 쌓인 거래처 메시지 수가 빨간 배지로 보입니다.</li>
+        <li><b>응대 중</b>: 마지막 메시지가 직원이 보낸 것. 거래처 회신을 기다리는 상태입니다.</li>
+        <li><b>마무리</b>: 직원이 마무리 처리를 눌렀고, 그 뒤 새 메시지가 없는 상태. 거래처가 다시 메시지를 보내면 자동으로 다시 열립니다.</li>
+        <li><b>기한 초과</b>: 답변 대기 상태가 설정한 응답 기한(분)을 넘긴 경우. 거래처가 "감사합니다" 같은 인사만 남긴 방은 <span class="chip hint">마무리 후보</span>로 표시합니다.</li>
+      </ul>
+      <h2>실제 데이터를 가져오려면</h2>
+      <div class="warn">카카오톡 채널 관리자센터의 1:1 채팅 내용은 누구나 쓸 수 있는 공개 API로는 읽어 오기 어렵습니다. 아래 경로 중 사무실 상황에 맞는 것을 카카오 비즈니스 또는 상담톡 제휴사에 확인해야 합니다.</div>
+      <ol>
+        <li><b>상담톡(채널 상담) 제휴사 API 또는 웹훅</b>: 제휴사 솔루션을 쓰면 고객 메시지와 상담원 답변이 이벤트로 넘어옵니다. 가장 현실적인 경로입니다.</li>
+        <li><b>챗봇 연동(카카오 i 오픈빌더 스킬 서버)</b>: 고객 발화를 서버로 받을 수 있지만, 직원이 직접 답하는 채팅과 함께 쓰는 방식은 제약이 있어 확인이 필요합니다.</li>
+        <li><b>이미 쓰는 세무 업무 서비스에서 내보내기</b>: 사용 중인 서비스가 대화 목록 내보내기나 API를 제공하는지 문의합니다.</li>
+      </ol>
+      <h2>연결되면 이 화면이 읽을 데이터 형태</h2>
+      <pre>채팅방  { id, 거래처명, 거래처구분, 담당자, 업무태그 }
+메시지  { 채팅방id, 보낸이(고객|직원), 내용, 시각 }
+마무리  { 채팅방id, 마무리시각, 처리자 }</pre>
+      <p>메시지를 받는 서버가 위 세 가지를 DB에 쌓고, 이 화면이 DB를 읽도록 바꾸면 됩니다. 화면의 상태 판정 로직은 그대로 쓸 수 있습니다.</p>
+      <h2>운영 전 확인할 것</h2>
+      <ul>
+        <li>대화에는 거래처의 재무·인적 정보가 들어 있습니다. 로그인한 직원만 보도록 접근 통제를 두고, 사무실 서버나 보안이 확보된 클라우드에 저장하세요.</li>
+        <li>알림(예: 기한 초과 시 담당자에게 메신저 알림)은 연동 후에 붙일 수 있습니다.</li>
+      </ul>
+    </div>
+  </section>
+</div>
+
+<script>
+(function(){
+  var STAFF = ['김하늘','이서준','박지우','최민서'];
+  var TAGS = ['부가세','원천세','4대보험','급여','종합소득세','법인세','자료요청','기타'];
+  var KEY = 'kakao-tax-dash-v1';
+  var base = Date.now();
+
+  function C(t,a){return {from:'c',text:t,ts:base-a*60000};}
+  function S(t,a){return {from:'s',text:t,ts:base-a*60000};}
+
+  function makeRooms(){
+    return [
+      {id:1,name:'주식회사 가온푸드',type:'법인',staff:'김하늘',tag:'부가세',msgs:[C('부가세 매입 자료 사진으로 올립니다',200),C('확인 부탁드려요',195)]},
+      {id:2,name:'(주)한빛산업',type:'법인',staff:'이서준',tag:'원천세',msgs:[S('이번 달 원천세 신고서 보내드립니다',400),C('접수증과 납부서 확인했습니다. 감사합니다',380)]},
+      {id:3,name:'다온산업',type:'개인',staff:'박지우',tag:'4대보험',msgs:[C('직원 입사 신고는 어떻게 하나요?',150),S('입사자 정보 보내주시면 처리하겠습니다',120),C('정보 보냈습니다',30)]},
+      {id:4,name:'새봄무역',type:'법인',staff:'최민서',tag:'자료요청',msgs:[S('요청하신 이번 달 자료 첨부드립니다',90)]},
+      {id:5,name:'도담솔루션',type:'법인',staff:'김하늘',tag:'급여',msgs:[C('급여 대장 수정본입니다',700),S('반영해서 다시 계산했습니다',650),C('감사합니다',640)]},
+      {id:6,name:'주식회사 가온토건',type:'법인',staff:'이서준',tag:'부가세',msgs:[S('안내드린 서류 부탁드립니다',30)]},
+      {id:7,name:'보람건설',type:'법인',staff:'박지우',tag:'법인세',msgs:[C('중간예납 금액이 맞나요?',45)]},
+      {id:8,name:'태양유통',type:'개인',staff:'최민서',tag:'종합소득세',msgs:[C('경비 처리가 되는지 문의드립니다',1500),S('영수증 확인 후 답변드리겠습니다',1450)]},
+      {id:9,name:'은하테크',type:'법인',staff:'김하늘',tag:'원천세',msgs:[C('지급명세서 제출 일정이 궁금합니다',20)]},
+      {id:10,name:'마루산업',type:'법인',staff:'이서준',tag:'부가세',msgs:[C('세금계산서 발행 누락건이 있어요',500),S('확인해보니 수정발행이 필요합니다',470),C('수정 발행했습니다',300),S('확인 완료, 정상 반영되었습니다',280)]},
+      {id:11,name:'마루푸드',type:'법인',staff:'박지우',tag:'자료요청',msgs:[S('이번 달 자료 요청드립니다',1000),C('요청하신 이번 달 자료 첨부합니다',900),S('접수증과 납부서 확인했습니다',880)]},
+      {id:12,name:'청솔약국',type:'개인',staff:'최민서',tag:'부가세',msgs:[C('현금영수증 매출이 누락된 것 같아요',2900)]},
+      {id:13,name:'하나정밀',type:'법인',staff:'김하늘',tag:'4대보험',msgs:[C('퇴사자 정산 문의드립니다',10),C('급하게 알려주세요',8)]},
+      {id:14,name:'리온디자인',type:'개인',staff:'이서준',tag:'기타',msgs:[S('상담 일정 확정되었습니다',60),C('네 알겠습니다',55)]},
+      {id:15,name:'큰솔물류',type:'법인',staff:'박지우',tag:'기타',msgs:[C('사업자 주소 변경 문의드려요',3000),S('변경 완료되었습니다',2900),C('감사합니다',2890)]}
+    ];
+  }
+  var seedDone = {10:4, 11:3, 15:3};
+
+  var rooms = makeRooms();
+  var saved = {done:{}, staff:{}, memo:{}};
+  try{ var raw = localStorage.getItem(KEY); if(raw) saved = Object.assign(saved, JSON.parse(raw)); }catch(e){}
+  function persist(){ try{ localStorage.setItem(KEY, JSON.stringify(saved)); }catch(e){} }
+
+  var selId = null, tab = 'inbox', statusFilter = '';
+
+  function $(id){return document.getElementById(id);}
+  function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function pad(n){return n<10?'0'+n:''+n;}
+  function fmtTime(ts){
+    var d=new Date(ts), n=new Date();
+    if(d.toDateString()===n.toDateString()) return pad(d.getHours())+':'+pad(d.getMinutes());
+    return (d.getMonth()+1)+'/'+d.getDate();
+  }
+  function fmtDur(ms){
+    var m=Math.floor(ms/60000);
+    if(m<1) return '방금';
+    if(m<60) return m+'분';
+    var h=Math.floor(m/60);
+    if(h<24) return h+'시간'+(m%60?' '+(m%60)+'분':'');
+    var d=Math.floor(h/24);
+    return d+'일'+(h%24?' '+(h%24)+'시간':'');
+  }
+  function sla(){ var v=parseInt($('sla').value,10); return v>0?v:60; }
+  function staffOf(r){ return saved.staff[r.id] || r.staff; }
+  function last(r){ return r.msgs[r.msgs.length-1]; }
+  function doneCount(r){
+    if(r.id in saved.done) return saved.done[r.id];
+    return seedDone[r.id] || 0;
+  }
+  function status(r){
+    var dc=doneCount(r);
+    if(dc>0 && r.msgs.length<=dc) return 'done';
+    return last(r).from==='c' ? 'wait' : 'progress';
+  }
+  function pendingRun(r){
+    var i=r.msgs.length-1, n=0;
+    while(i>=0 && r.msgs[i].from==='c'){n++; i--;}
+    return {count:n, since: n? r.msgs[i+1].ts : null};
+  }
+  function waitMs(r){ var p=pendingRun(r); return p.since? Date.now()-p.since : 0; }
+  function isOver(r){ return status(r)==='wait' && waitMs(r) > sla()*60000; }
+  function isHint(r){
+    var l=last(r);
+    return status(r)==='wait' && l.from==='c' && /감사|확인했습니다|알겠습니다|네 알겠/.test(l.text) && pendingRun(r).count===1;
+  }
+  var LABEL = {wait:'답변 대기', progress:'응대 중', done:'마무리'};
+
+  function avgResponseMin(){
+    var sum=0, n=0;
+    rooms.forEach(function(r){
+      var start=null;
+      r.msgs.forEach(function(m){
+        if(m.from==='c'){ if(start===null) start=m.ts; }
+        else if(start!==null){ sum+=m.ts-start; n++; start=null; }
+      });
+    });
+    return n? sum/n : 0;
+  }
+
+  function initFilters(){
+    STAFF.forEach(function(s){ var o=document.createElement('option'); o.value=s; o.textContent=s; $('f-staff').appendChild(o); });
+    TAGS.forEach(function(s){ var o=document.createElement('option'); o.value=s; o.textContent=s; $('f-tag').appendChild(o); });
+  }
+
+  function renderKpis(){
+    var c={wait:0,progress:0,done:0,over:0};
+    rooms.forEach(function(r){ var s=status(r); c[s]++; if(isOver(r)) c.over++; });
+    var items=[
+      {k:'',cls:'',l:'전체 채팅방',v:rooms.length,s:'거래처 '+rooms.length+'곳'},
+      {k:'wait',cls:'amber',l:'답변 대기',v:c.wait,s:'고객이 마지막으로 보냄'},
+      {k:'over',cls:'red',l:'기한 초과',v:c.over,s:sla()+'분 넘게 대기'},
+      {k:'progress',cls:'blue',l:'응대 중',v:c.progress,s:'고객 회신 대기'},
+      {k:'done',cls:'green',l:'마무리',v:c.done,s:'처리 완료 ('+Math.round(c.done/rooms.length*100)+'%)'},
+      {k:'avg',cls:'',l:'평균 응답 시간',v:fmtDur(avgResponseMin()),s:'고객 메시지 → 첫 답변',noclick:true}
+    ];
+    var box=$('kpis'); box.innerHTML='';
+    items.forEach(function(it){
+      var b=document.createElement('button');
+      b.className='kpi '+it.cls+(statusFilter===it.k && !it.noclick ?' active':'');
+      b.innerHTML='<div class="l">'+esc(it.l)+'</div><div class="v">'+esc(it.v)+'</div><div class="s">'+esc(it.s)+'</div>';
+      if(it.noclick){ b.style.cursor='default'; }
+      else b.addEventListener('click',function(){ statusFilter=it.k; render(); });
+      box.appendChild(b);
+    });
+  }
+
+  function visibleRooms(){
+    var q=$('q').value.trim().toLowerCase();
+    var fs=$('f-staff').value, ft=$('f-tag').value, over=$('f-over').checked;
+    var arr=rooms.filter(function(r){
+      var s=status(r);
+      if(statusFilter==='over'){ if(!isOver(r)) return false; }
+      else if(statusFilter && statusFilter!=='avg' && s!==statusFilter) return false;
+      if(over && !isOver(r)) return false;
+      if(fs && staffOf(r)!==fs) return false;
+      if(ft && r.tag!==ft) return false;
+      if(q){
+        var hay=(r.name+' '+r.msgs.map(function(m){return m.text;}).join(' ')).toLowerCase();
+        if(hay.indexOf(q)<0) return false;
+      }
+      return true;
+    });
+    var rank={wait:0,progress:1,done:2};
+    arr.sort(function(a,b){
+      var sa=status(a), sb=status(b);
+      if(rank[sa]!==rank[sb]) return rank[sa]-rank[sb];
+      if(sa==='wait') return waitMs(b)-waitMs(a);
+      return last(b).ts-last(a).ts;
+    });
+    return arr;
+  }
+
+  function renderList(){
+    var arr=visibleRooms(), box=$('list');
+    box.innerHTML='';
+    if(!arr.length){ box.innerHTML='<div class="empty">조건에 맞는 채팅방이 없습니다.</div>'; return arr; }
+    arr.forEach(function(r){
+      var s=status(r), over=isOver(r), p=pendingRun(r), l=last(r);
+      var el=document.createElement('div');
+      el.className='room '+s+(over?' over':'')+(r.id===selId?' sel':'');
+      var chips='<span class="chip '+(over?'over':s)+'">'+(over?'기한 초과':LABEL[s])+'</span>';
+      if(isHint(r)) chips+='<span class="chip hint">마무리 후보</span>';
+      var info=esc(staffOf(r))+' · '+esc(r.tag);
+      if(s==='wait') info+=' · 대기 '+fmtDur(waitMs(r));
+      el.innerHTML=
+        '<div class="av">'+esc(r.name.replace(/^\(주\)|^주식회사\s*/,'').charAt(0))+'</div>'+
+        '<div class="rb">'+
+          '<div class="r1"><span class="nm">'+(r.type==='법인'?'🏢 ':'👤 ')+esc(r.name)+'</span><span class="tm">'+fmtTime(l.ts)+'</span></div>'+
+          '<div class="r2"><span class="pv">'+(l.from==='s'?'나: ':'')+esc(l.text)+'</span>'+(s==='wait'?'<span class="unread">'+p.count+'</span>':'')+'</div>'+
+          '<div class="r3">'+chips+'<span>'+info+'</span></div>'+
+        '</div>';
+      el.addEventListener('click',function(){ selId=r.id; render(); });
+      box.appendChild(el);
+    });
+    return arr;
+  }
+
+  function renderDetail(){
+    var box=$('detail');
+    var r=rooms.filter(function(x){return x.id===selId;})[0];
+    if(!r){ box.innerHTML='<div class="empty">왼쪽에서 거래처 채팅방을 선택하세요.</div>'; return; }
+    var s=status(r), over=isOver(r);
+    var opts=STAFF.map(function(n){return '<option'+(n===staffOf(r)?' selected':'')+'>'+esc(n)+'</option>';}).join('');
+    var msgs=r.msgs.map(function(m){
+      return '<div class="msg '+m.from+'">'+esc(m.text)+'<span class="t">'+fmtTime(m.ts)+'</span></div>';
+    }).join('');
+    var facts='<div><b>상태</b><span class="chip '+(over?'over':s)+'">'+(over?'기한 초과':LABEL[s])+'</span></div>'+
+      '<div><b>업무</b>'+esc(r.tag)+'</div>'+
+      '<div><b>구분</b>'+esc(r.type)+'</div>'+
+      (s==='wait'?'<div><b>대기 시간</b>'+fmtDur(waitMs(r))+'</div>':'')+
+      '<div><b>마지막 메시지</b>'+fmtTime(last(r).ts)+'</div>';
+    var doneBtn = s==='done'
+      ? '<button class="btn" data-act="reopen">마무리 취소</button>'
+      : '<button class="btn primary" data-act="done">마무리 처리</button>';
+    box.innerHTML=
+      '<div class="dh"><h2>'+esc(r.name)+'</h2>'+
+        '<label style="font-size:12px;color:#6b7686">담당 <select id="d-staff">'+opts+'</select></label>'+
+        doneBtn+'</div>'+
+      '<div class="dsec"><div class="facts">'+facts+'</div></div>'+
+      '<div class="chat" id="chat">'+msgs+'</div>'+
+      '<div class="dsec"><h3>내부 메모 (거래처에는 보이지 않음)</h3><textarea id="d-memo" placeholder="예: 매입자료 3건 추가 확인 필요"></textarea></div>'+
+      '<div class="dsec"><h3>데모용 버튼 · 실제 연동 시에는 카카오에서 자동으로 들어옵니다</h3>'+
+        '<div class="row-actions"><button class="btn small" data-act="sim-c">고객이 메시지 보냄</button><button class="btn small" data-act="sim-s">직원이 답변함</button></div></div>';
+    $('d-memo').value = saved.memo[r.id] || '';
+    $('d-memo').addEventListener('input',function(e){ saved.memo[r.id]=e.target.value; persist(); });
+    $('d-staff').addEventListener('change',function(e){ saved.staff[r.id]=e.target.value; persist(); render(); });
+    var chat=$('chat'); chat.scrollTop=chat.scrollHeight;
+  }
+
+  function renderStaff(){
+    var rows=STAFF.map(function(n){
+      var mine=rooms.filter(function(r){return staffOf(r)===n;});
+      var w=0,o=0,p=0,d=0;
+      mine.forEach(function(r){ var s=status(r); if(s==='wait')w++; else if(s==='progress')p++; else d++; if(isOver(r))o++; });
+      var pct=mine.length?Math.round(d/mine.length*100):0;
+      return '<tr><td><b>'+esc(n)+'</b></td><td>'+mine.length+'</td><td>'+w+'</td><td style="color:'+(o?'var(--red)':'inherit')+'">'+o+'</td><td>'+p+'</td><td>'+d+'</td>'+
+        '<td><div style="display:flex;align-items:center;gap:8px"><div class="bar"><i style="width:'+pct+'%"></i></div>'+pct+'%</div></td></tr>';
+    }).join('');
+    $('staff-table').innerHTML='<thead><tr><th>담당자</th><th>담당 거래처</th><th>답변 대기</th><th>기한 초과</th><th>응대 중</th><th>마무리</th><th>마무리율</th></tr></thead><tbody>'+rows+'</tbody>';
+  }
+
+  function render(){
+    $('asof').textContent='기준 시각 '+pad(new Date().getHours())+':'+pad(new Date().getMinutes())+' · 1분마다 자동 갱신 · 응답 기한 '+sla()+'분';
+    renderKpis();
+    renderList();
+    renderDetail();
+    renderStaff();
+  }
+
+  function setTab(t){
+    tab=t;
+    document.querySelectorAll('.tab').forEach(function(b){ b.setAttribute('aria-selected', b.dataset.tab===t?'true':'false'); });
+    ['inbox','staff','connect'].forEach(function(n){ $('tab-'+n).classList.toggle('hidden', n!==t); });
+  }
+
+  function addMsg(r, from, text){ r.msgs.push({from:from,text:text,ts:Date.now()}); }
+
+  document.addEventListener('click',function(e){
+    var t=e.target.closest('[data-act]'); if(!t) return;
+    var r=rooms.filter(function(x){return x.id===selId;})[0]; if(!r) return;
+    var a=t.dataset.act;
+    if(a==='done'){ saved.done[r.id]=r.msgs.length; persist(); }
+    else if(a==='reopen'){ saved.done[r.id]=0; persist(); }
+    else if(a==='sim-c'){ addMsg(r,'c','추가로 문의드립니다'); }
+    else if(a==='sim-s'){ addMsg(r,'s','확인 후 안내드리겠습니다'); }
+    render();
+  });
+  document.querySelectorAll('.tab').forEach(function(b){ b.addEventListener('click',function(){ setTab(b.dataset.tab); }); });
+  ['q','f-staff','f-tag','f-over','sla'].forEach(function(id){
+    $(id).addEventListener('input',render);
+    $(id).addEventListener('change',render);
+  });
+  $('btn-sim').addEventListener('click',function(){
+    var cand=rooms.filter(function(r){return status(r)!=='wait';});
+    var r=cand[Math.floor(Math.random()*cand.length)];
+    if(!r) return;
+    addMsg(r,'c','자료 하나 더 보내드려요'); selId=r.id; render();
+  });
+  $('btn-reset').addEventListener('click',function(){
+    saved={done:{},staff:{},memo:{}}; persist(); rooms=makeRooms(); base=Date.now(); selId=null; statusFilter=''; render();
+  });
+
+  initFilters();
+  setTab('inbox');
+  render();
+  setInterval(function(){ renderKpis(); renderList(); $('asof').textContent='기준 시각 '+pad(new Date().getHours())+':'+pad(new Date().getMinutes())+' · 1분마다 자동 갱신 · 응답 기한 '+sla()+'분'; },60000);
+})();
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
